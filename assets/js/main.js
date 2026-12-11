@@ -1,3 +1,5 @@
+"use strict";
+
 const currentPage = window.location.pathname.split("/").pop() || "index.html";
 
 // Record and gallery pages belong to the Datasets section.
@@ -76,15 +78,7 @@ function formatVoxel(record) {
 }
 
 function formatScientificName(value) {
-  return value ? `<em class="scientific-name">${value}</em>` : "To be added";
-}
-
-function formatDatasetTitle(record) {
-  const title = formatValue(record.title);
-  if (!record.scientific_name || !title.includes(record.scientific_name)) {
-    return title;
-  }
-  return title.replace(record.scientific_name, formatScientificName(record.scientific_name));
+  return value ? `<em class="scientific-name">${escapeHtml(value)}</em>` : "To be added";
 }
 
 function escapeHtml(value) {
@@ -92,7 +86,13 @@ function escapeHtml(value) {
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+function safeUrl(url) {
+  const value = String(url || "").trim();
+  return /^https?:\/\//i.test(value) ? value : "";
 }
 
 // A short code that tells apart records of the same plant, taken from the id when it
@@ -134,12 +134,6 @@ function formatCardTitle(record) {
   const treatment = record.treatment ? `, ${record.treatment}` : "";
   const code = sampleCode(record);
   return `${name}${treatment}${code ? ` ${code}` : ""}`;
-}
-
-function toTitleCase(value) {
-  return formatValue(value)
-    .replaceAll("_", " ")
-    .replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
 function formatLabelSummary(record) {
@@ -193,30 +187,32 @@ function createDatasetCard(record) {
     ? `<div><dt>Voxel size</dt><dd>${escapeHtml(formatVoxel(record))}</dd></div>`
     : "";
   const classes = classSummary(record);
+  const previewSrc = escapeHtml(record.preview_image || "");
+  const maskSrc = escapeHtml(record.mask_preview_image || record.preview_image || "");
   card.innerHTML = `
     <div class="dataset-card__image-pair" aria-hidden="true">
       <span>
-        <img src="${record.preview_image}" alt="" loading="lazy" decoding="async">
+        <img src="${previewSrc}" alt="" loading="lazy" decoding="async">
         <small>Raw</small>
       </span>
       <span>
-        <img src="${record.mask_preview_image || record.preview_image}" alt="" loading="lazy" decoding="async">
+        <img src="${maskSrc}" alt="" loading="lazy" decoding="async">
         <small>Mask</small>
       </span>
     </div>
     <div class="dataset-card__body">
-      <div class="eyebrow">${formatValue(record.plant_category)}</div>
+      <div class="eyebrow">${escapeHtml(formatValue(record.plant_category))}</div>
       <h3><a href="${detailUrl(record.id)}">${title}</a></h3>
       <dl class="compact-meta">
         <div><dt>Species</dt><dd>${formatScientificName(record.scientific_name)}</dd></div>
-        <div><dt>Image size</dt><dd>${formatValue(record.image_size)}</dd></div>
-        <div><dt>Slices</dt><dd>${formatValue(record.slice_count)}</dd></div>
+        <div><dt>Image size</dt><dd>${escapeHtml(formatValue(record.image_size))}</dd></div>
+        <div><dt>Slices</dt><dd>${escapeHtml(formatValue(record.slice_count))}</dd></div>
         ${voxel}
         ${classes ? `<div class="compact-meta__wide"><dt>Classes</dt><dd class="clamp-2">${escapeHtml(classes)}</dd></div>` : ""}
       </dl>
       <div class="tag-row">
         <span>${format}</span>
-        <span>${formatLabelSummary(record)}</span>
+        <span>${escapeHtml(formatLabelSummary(record))}</span>
       </div>
     </div>
   `;

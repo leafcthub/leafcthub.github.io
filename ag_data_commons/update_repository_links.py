@@ -3,12 +3,12 @@
 Update data/datasets.json with Ag Data Commons links once items are published.
 
 Reads ag_data_commons/submission_tracker.csv and, for every row where
-ads_download_url is filled in, writes that single URL into both the
-repository_url and download_url fields of the matching record in
-data/datasets.json. Ag Data Commons is used purely as storage here --
-there's no separate landing page distinct from the file's direct
-download link, so one tracker column covers both site fields. Also
-sets repository to "USDA Ag Data Commons" if it isn't already set.
+ads_download_url is filled in, writes the per-dataset zip link into
+download_url and the published collection DOI/landing page URL (or
+ads_download_url if --repository-url is omitted and no ads_repository_url
+column is present) into repository_url of the matching record in
+data/datasets.json. Also sets repository to "USDA Ag Data Commons" if it
+isn't already set.
 
 Writes are done as surgical, per-record text edits rather than a full
 json.dump() of the file -- re-serializing the whole 100+-record file
@@ -25,6 +25,8 @@ Add --status published to only apply rows where ads_status == "published"
 (default: applies any row that has a non-empty ads_download_url).
 """
 
+from __future__ import annotations
+
 import argparse
 import csv
 import json
@@ -35,6 +37,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DATASETS_JSON = REPO_ROOT / "data" / "datasets.json"
 TRACKER_CSV = REPO_ROOT / "ag_data_commons" / "submission_tracker.csv"
+DEFAULT_REPOSITORY_URL = "https://doi.org/10.15482/USDA.ADC/33413533"
 
 
 def find_record_span(text: str, rid: str) -> tuple[int, int]:
@@ -76,7 +79,7 @@ def find_record_span(text: str, rid: str) -> tuple[int, int]:
 def set_field(text: str, start: int, end: int, field: str, value: str) -> tuple[str, bool]:
     """Set `"field": "..."` to `value` within text[start:end]. Returns (text, changed)."""
     span = text[start:end]
-    pattern = re.compile(r'("' + re.escape(field) + r'":\s*)"[^"]*"')
+    pattern = re.compile(r'("' + re.escape(field) + r'":\s*)"(?:[^"\\]|\\.)*"')
     encoded_value = json.dumps(value, ensure_ascii=False)
     new_span, count = pattern.subn(lambda m: m.group(1) + encoded_value, span, count=1)
     if count == 0:
@@ -91,8 +94,16 @@ def main():
     parser.add_argument("--tracker", default=str(TRACKER_CSV))
     parser.add_argument("--datasets", default=str(DATASETS_JSON))
     parser.add_argument("--dry-run", action="store_true")
-    parser.add_argument("--status", default=None,
-                         help="Only apply rows with this ads_status value (e.g. 'published')")
+    parser.add_argument(
+        "--repository-url",
+        default=DEFAULT_REPOSITORY_URL,
+        help="Collection landing page / DOI URL to write to repository_url when the CSV has no ads_repository_url.",
+    )
+    parser.add_argument(
+        "--status",
+        default=None,
+        help="Only apply rows with this ads_status value (e.g. 'published')",
+    )
     args = parser.parse_args()
 
     tracker_path = Path(args.tracker)
@@ -115,13 +126,14 @@ def main():
 
     for row in rows:
         rid = row.get("id", "").strip()
-        url = (row.get("ads_download_url") or "").strip()
+        download_url = (row.get("ads_download_url") or "").strip()
+        repo_url = (row.get("ads_repository_url") or "").strip() or args.repository_url or download_url
         status = (row.get("ads_status") or "").strip()
 
         if args.status and status != args.status:
             skipped_status.append(rid)
             continue
-        if not url:
+        if not download_url:
             skipped_no_url.append(rid)
             continue
         if rid not in by_id:
@@ -132,13 +144,13 @@ def main():
         start, end = find_record_span(text, rid)
         changed = False
 
-        if rec.get("repository_url") != url:
-            text, did_change = set_field(text, start, end, "repository_url", url)
+        if rec.get("repository_url") != repo_url:
+            text, did_change = set_field(text, start, end, "repository_url", repo_url)
             changed = changed or did_change
             start, end = find_record_span(text, rid)
 
-        if rec.get("download_url") != url:
-            text, did_change = set_field(text, start, end, "download_url", url)
+        if rec.get("download_url") != download_url:
+            text, did_change = set_field(text, start, end, "download_url", download_url)
             changed = changed or did_change
             start, end = find_record_span(text, rid)
 
@@ -149,7 +161,7 @@ def main():
 
         if changed:
             updated.append(rid)
-            updated_urls[rid] = url
+            updated_urls[rid] = download_url
 
     print(f"Records updated: {len(updated)}")
     for rid in updated:

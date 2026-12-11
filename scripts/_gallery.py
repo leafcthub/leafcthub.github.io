@@ -38,7 +38,7 @@ def build_gallery(root: Path, record_id: str, images: list[Path], masks: list[Pa
         make_thumbnail(img, raw_dest)
         make_thumbnail(msk, mask_dest)
         gallery.append({
-            "raw": str(raw_dest.relative_to(root)),
-            "mask": str(mask_dest.relative_to(root)),
+            "raw": raw_dest.relative_to(root).as_posix(),
+            "mask": mask_dest.relative_to(root).as_posix(),
         })
     return gallery

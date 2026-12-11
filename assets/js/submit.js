@@ -1,3 +1,6 @@
+"use strict";
+
+(() => {
 const submissionForm = document.querySelector("[data-submission-form]");
 
 function submissionValue(formData, key) {
@@ -33,10 +36,25 @@ function prettyClass(className) {
   return className.replaceAll("_", " ");
 }
 
+function parsePixelValue(raw) {
+  if (!/^\d+$/.test(raw)) {
+    return null;
+  }
+  const num = Number(raw);
+  return Number.isInteger(num) && num >= 0 && num <= 255 ? String(num) : null;
+}
+
 // Returns { message, field } for the first problem found, or null when the form is fine.
 function segmentationProblem(formData) {
   const seen = new Map();
-  const claim = (label, value, field) => {
+  const claim = (label, rawValue, field) => {
+    const value = parsePixelValue(rawValue);
+    if (value === null) {
+      return {
+        message: `Pixel value for ${label} must be a whole number between 0 and 255.`,
+        field,
+      };
+    }
     if (seen.has(value)) {
       return {
         message: `${label} and ${seen.get(value)} both use pixel value ${value}. Each class needs its own value.`,
@@ -78,12 +96,21 @@ function segmentationProblem(formData) {
     }
   }
 
-  const ignoreIndex = submissionValue(formData, "ignore_index");
-  if (ignoreIndex && seen.has(ignoreIndex)) {
-    return {
-      message: `The ignore pixel value ${ignoreIndex} is already used by ${seen.get(ignoreIndex)}. Use a value no class uses.`,
-      field: submissionForm.elements.ignore_index,
-    };
+  const ignoreRaw = submissionValue(formData, "ignore_index");
+  if (ignoreRaw) {
+    const ignoreIndex = parsePixelValue(ignoreRaw);
+    if (ignoreIndex === null) {
+      return {
+        message: "The ignore pixel value must be a whole number between 0 and 255.",
+        field: submissionForm.elements.ignore_index,
+      };
+    }
+    if (seen.has(ignoreIndex)) {
+      return {
+        message: `The ignore pixel value ${ignoreIndex} is already used by ${seen.get(ignoreIndex)}. Use a value no class uses.`,
+        field: submissionForm.elements.ignore_index,
+      };
+    }
   }
   return null;
 }
@@ -212,3 +239,4 @@ if (submissionForm) {
     }
   });
 }
+})();

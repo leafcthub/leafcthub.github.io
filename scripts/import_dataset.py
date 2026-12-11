@@ -79,7 +79,7 @@ def save_raw_preview(record_id: str, images: list[Path]) -> str:
         canvas = Image.new("L", (900, 520), 239)
         canvas.paste(preview, ((canvas.width - preview.width) // 2, (canvas.height - preview.height) // 2))
         canvas.convert("RGB").save(preview_path, quality=88, optimize=True)
-    return str(preview_path.relative_to(ROOT))
+    return preview_path.relative_to(ROOT).as_posix()
 
 
 def save_mask_preview(record_id: str, masks: list[Path]) -> str:
@@ -94,7 +94,7 @@ def save_mask_preview(record_id: str, masks: list[Path]) -> str:
         canvas = Image.new("L", (900, 520), 239)
         canvas.paste(preview, ((canvas.width - preview.width) // 2, (canvas.height - preview.height) // 2))
         canvas.convert("RGB").save(preview_path, quality=88, optimize=True)
-    return str(preview_path.relative_to(ROOT))
+    return preview_path.relative_to(ROOT).as_posix()
 
 
 def sorted_label_values(mapping: dict, ignore_index=None) -> list[str]:
@@ -209,11 +209,12 @@ def build_record(
 
 
 def update_catalog(record: dict) -> None:
-    records = json.load(open(CATALOG_PATH))
+    with open(CATALOG_PATH, encoding="utf-8") as handle:
+        records = json.load(handle)
     records = [item for item in records if item.get("id") != record["id"]]
     records.append(record)
     records.sort(key=lambda item: item.get("id", ""))
-    with open(CATALOG_PATH, "w") as handle:
+    with open(CATALOG_PATH, "w", encoding="utf-8") as handle:
         json.dump(records, handle, indent=2, ensure_ascii=True)
         handle.write("\n")
 
@@ -237,12 +238,17 @@ def main() -> None:
     target_config.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(args.config, target_config)
 
-    config = json.load(open(target_config))
-    metadata = json.load(open(args.metadata)) if args.metadata else {}
+    with open(target_config, encoding="utf-8") as handle:
+        config = json.load(handle)
+    if args.metadata:
+        with open(args.metadata, encoding="utf-8") as handle:
+            metadata = json.load(handle)
+    else:
+        metadata = {}
     config["name"] = record_id
     config["image_dir"] = str(target_images)
     config["mask_dir"] = str(target_masks)
-    with open(target_config, "w") as handle:
+    with open(target_config, "w", encoding="utf-8") as handle:
         json.dump(config, handle, indent=2, ensure_ascii=True)
         handle.write("\n")
 

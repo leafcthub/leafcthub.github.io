@@ -1,3 +1,6 @@
+"use strict";
+
+(() => {
 const catalogState = {
   datasets: [],
   query: "",
@@ -33,8 +36,6 @@ const defaultCatalogValues = {
   classes: "all",
   sort: "default",
 };
-
-const sortLabels = { name: "Name, A to Z", slices: "Most slices", classes: "Most classes" };
 
 // Catalog state lives in the query string so filters survive Back and can be shared.
 const catalogParams = {
@@ -140,9 +141,15 @@ function readCatalogParams() {
   });
   // An unknown value (stale link) would leave a select blank, so fall back to "all".
   syncCatalogControls();
-  Object.keys(catalogParams).forEach((key) => {
-    const select = catalogElements[key];
-    if (key !== "query" && select.value !== catalogState[key]) {
+  const selectControls = {
+    category: catalogElements.category,
+    group: catalogElements.group,
+    className: catalogElements.className,
+    classes: catalogElements.classes,
+    sort: catalogElements.sort,
+  };
+  Object.entries(selectControls).forEach(([key, select]) => {
+    if (select && select.value !== catalogState[key]) {
       catalogState[key] = key === "sort" ? "default" : "all";
     }
   });
@@ -315,42 +322,55 @@ function citationStatusLabel(status) {
   return "";
 }
 
-function metadataRow(label, value) {
+function metadataRow(label, value, { html = false } = {}) {
   if (!value && value !== 0) {
     return "";
   }
+  const content = html ? String(value) : escapeHtml(formatValue(value));
   return `
     <div>
-      <dt>${label}</dt>
-      <dd>${formatValue(value)}</dd>
+      <dt>${escapeHtml(label)}</dt>
+      <dd>${content}</dd>
     </div>
   `;
 }
 
-function maskValueSummary(record) {
-  const values = record.mask_label_values || [];
-  if (!values.length) {
-    return "";
-  }
-  return `${values.length} values: ${values.join(", ")}`;
-}
-
 function externalLink(url, label, className = "button", extraAttrs = "", newTab = true) {
-  if (!url) {
-    return `<span class="${className} button--disabled" aria-disabled="true">${label}</span>`;
+  const safeHref = safeUrl(url);
+  const safeLabel = escapeHtml(label);
+  if (!safeHref) {
+    return `<span class="${className} button--disabled" aria-disabled="true">${safeLabel}</span>`;
   }
-  const target = newTab ? ' target="_blank" rel="noopener"' : "";
-  return `<a class="${className}" href="${url}"${target}${extraAttrs}>${label}</a>`;
+  const target = newTab ? ' target="_blank" rel="noopener noreferrer"' : "";
+  return `<a class="${className}" href="${escapeHtml(safeHref)}"${target}${extraAttrs}>${safeLabel}</a>`;
 }
 
-// Flip to true once the full datasets are published and download links are live.
-const DOWNLOADS_AVAILABLE = false;
+const DOWNLOADS_AVAILABLE = true;
 
 function downloadButton(record, label, className) {
   if (!DOWNLOADS_AVAILABLE) {
-    return `<span class="${className} button--disabled" aria-disabled="true" title="Download is under development and coming soon">${label} <span class="button__badge">Coming soon</span></span>`;
+    return `<span class="${className} button--disabled" aria-disabled="true" title="Download is under development and coming soon">${escapeHtml(label)} <span class="button__badge">Coming soon</span></span>`;
   }
-  return externalLink(record.download_url || record.repository_url, label, className, ` data-track-download="${record.id}" download`, false);
+  return externalLink(
+    record.download_url || record.repository_url,
+    label,
+    className,
+    ` data-track-download="${escapeHtml(record.id)}" download`,
+    false,
+  );
+}
+
+function repositoryValueHtml(record) {
+  const name = record.repository || "";
+  const repoUrl = safeUrl(record.repository_url);
+  if (!repoUrl) {
+    return escapeHtml(name);
+  }
+  const doiMatch = repoUrl.match(/^https?:\/\/doi\.org\/(.+)$/i);
+  const label = doiMatch
+    ? `${name || "Repository"} (DOI: ${doiMatch[1]})`
+    : name || repoUrl;
+  return `<a class="source-link" href="${escapeHtml(repoUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(label)}</a>`;
 }
 
 function trackEvent(path, title) {
@@ -393,7 +413,8 @@ function applyDetailSeo(record, title) {
     setHead('meta[name="twitter:image"]', meta("name", "twitter:image"), "content", image);
   }
 
-  const downloadUrl = DOWNLOADS_AVAILABLE ? record.download_url || record.repository_url : "";
+  const downloadUrl = DOWNLOADS_AVAILABLE ? safeUrl(record.download_url || record.repository_url) : "";
+  const repoUrl = safeUrl(record.repository_url);
   const data = {
     "@context": "https://schema.org",
     "@type": "Dataset",
@@ -407,8 +428,11 @@ function applyDetailSeo(record, title) {
   if (record.license) data.license = record.license;
   if (record.contributors) data.creator = { "@type": "Person", name: record.contributors };
   if (record.doi) data.identifier = record.doi;
+  if (repoUrl) data.isPartOf = { "@type": "Dataset", name: "Leaf CT Hub USDA Ag Data Commons Collection", url: repoUrl };
   if (record.preview_image) data.image = siteUrl + record.preview_image;
-  if (downloadUrl) data.distribution = [{ "@type": "DataDownload", contentUrl: downloadUrl }];
+  if (downloadUrl) {
+    data.distribution = [{ "@type": "DataDownload", contentUrl: downloadUrl, encodingFormat: "application/zip" }];
+  }
 
   let script = document.head.querySelector('script[type="application/ld+json"]');
   if (!script) {
@@ -425,18 +449,23 @@ function renderDetail(record) {
     record.source_image_count && record.source_mask_count
       ? `${record.source_image_count} images / ${record.source_mask_count} masks`
       : "";
-  const title = escapeHtml(formatCardTitle(record));
+  const cardTitle = formatCardTitle(record);
+  const title = escapeHtml(cardTitle);
   const citation = record.citation || citationStatusLabel(record.citation_status);
-  document.title = `${formatCardTitle(record)} | Leaf CT Hub`;
-  applyDetailSeo(record, formatCardTitle(record));
+  const previewSrc = escapeHtml(record.preview_image || "");
+  const maskSrc = escapeHtml(record.mask_preview_image || record.preview_image || "");
+  const previewAlt = escapeHtml(record.preview_alt || `Raw CT slice of ${formatValue(record.scientific_name || record.id)}`);
+  const maskAlt = escapeHtml(record.mask_preview_alt || `Segmentation mask of ${formatValue(record.scientific_name || record.id)}`);
+  document.title = `${cardTitle} | Leaf CT Hub`;
+  applyDetailSeo(record, cardTitle);
   root.innerHTML = `
     <section class="detail-hero">
       <div class="detail-hero__content">
         <a class="back-link" href="datasets.html">Back to catalog</a>
-        <div class="eyebrow">${formatValue(record.plant_category)}</div>
+        <div class="eyebrow">${escapeHtml(formatValue(record.plant_category))}</div>
         <h1>${title}</h1>
         ${record.scientific_name ? `<p class="detail-hero__species">${formatScientificName(record.scientific_name)}</p>` : ""}
-        ${record.description ? `<p>${record.description}</p>` : ""}
+        ${record.description ? `<p>${escapeHtml(record.description)}</p>` : ""}
         <div class="action-row">
           ${record.gallery && record.gallery.length
             ? `<a class="button" href="gallery.html?id=${encodeURIComponent(record.id)}">View Gallery</a>`
@@ -446,17 +475,17 @@ function renderDetail(record) {
         <dl class="access-strip" aria-label="Reuse information">
           <div><dt>License</dt><dd>${record.license ? escapeHtml(record.license) : "Not stated"}</dd></div>
           <div><dt>Citation</dt><dd>${record.citation ? '<a href="#access">See citation below</a>' : citation ? escapeHtml(citation) : "Not stated"}</dd></div>
-          <div><dt>Contents</dt><dd>${imageMaskPairs || (record.slice_count ? `${escapeHtml(record.slice_count)} slices` : "Not stated")}</dd></div>
+          <div><dt>Contents</dt><dd>${escapeHtml(imageMaskPairs) || (record.slice_count ? `${escapeHtml(record.slice_count)} slices` : "Not stated")}</dd></div>
           <div><dt>Format</dt><dd>${record.file_format ? escapeHtml(record.file_format) : "Not stated"}</dd></div>
         </dl>
       </div>
       <figure class="detail-hero__image-pair">
         <span>
-          <img src="${record.preview_image}" alt="${record.preview_alt || `Raw CT slice of ${formatValue(record.scientific_name || record.id)}`}">
+          <img src="${previewSrc}" alt="${previewAlt}">
           <small>Raw</small>
         </span>
         <span>
-          <img src="${record.mask_preview_image || record.preview_image}" alt="${record.mask_preview_alt || `Segmentation mask of ${formatValue(record.scientific_name || record.id)}`}">
+          <img src="${maskSrc}" alt="${maskAlt}">
           <small>Mask</small>
         </span>
       </figure>
@@ -470,7 +499,7 @@ function renderDetail(record) {
       <dl class="metadata-grid">
         <div class="metadata-row metadata-row--${record.treatment ? 3 : 2}">
           ${metadataRow("Common name", record.common_name)}
-          ${metadataRow("Scientific name", formatScientificName(record.scientific_name))}
+          ${metadataRow("Scientific name", formatScientificName(record.scientific_name), { html: true })}
           ${metadataRow("Treatment / condition", record.treatment)}
         </div>
         <div class="metadata-row metadata-row--4">
@@ -495,7 +524,7 @@ function renderDetail(record) {
           <h2>Annotation Classes</h2>
         </div>
         <ul class="class-list">
-          ${(record.classes || []).map((item) => `<li>${item.replaceAll("_", " ")}</li>`).join("")}
+          ${(record.classes || []).map((item) => `<li>${escapeHtml(item.replaceAll("_", " "))}</li>`).join("")}
         </ul>
       </div>
       <div id="access">
@@ -507,7 +536,7 @@ function renderDetail(record) {
           ${metadataRow("Image/mask provider", record.contributors)}
           ${metadataRow("Provider affiliation", record.contributor_affiliation)}
           ${metadataRow("Contact", record.contact)}
-          ${metadataRow("Repository", record.repository)}
+          ${metadataRow("Repository", repositoryValueHtml(record), { html: true })}
           ${metadataRow("License", record.license)}
           ${metadataRow("Citation", record.citation || citationStatusLabel(record.citation_status))}
         </dl>
@@ -531,10 +560,10 @@ function galleryBlock(kind, gallery) {
   const items = gallery
     .map((pair, index) => {
       const n = String(index + 1).padStart(3, "0");
-      const src = kind === "raw" ? pair.raw : pair.mask;
+      const src = escapeHtml(kind === "raw" ? pair.raw : pair.mask);
       return `
         <figure class="gallery-item">
-          <img src="${src}" alt="${label} ${index + 1} of ${gallery.length}" loading="lazy">
+          <img src="${src}" alt="${label} ${index + 1} of ${gallery.length}" loading="lazy" decoding="async">
           <small>Slice ${n}</small>
         </figure>
       `;
@@ -551,19 +580,23 @@ function galleryBlock(kind, gallery) {
 function renderGalleryPage(record) {
   const root = document.querySelector("[data-gallery-page]");
   const gallery = record.gallery || [];
-  const title = record.scientific_name ? formatScientificName(record.scientific_name) : toTitleCase(record.id);
-  document.title = `Gallery \u2013 ${formatValue(title).replaceAll("_", " ")} | Leaf CT Hub`;
+  const cardTitle = formatCardTitle(record);
+  const repoUrl = safeUrl(record.repository_url);
+  document.title = `Gallery \u2013 ${cardTitle} | Leaf CT Hub`;
   root.innerHTML = `
     <section class="section">
       <a class="back-link" href="dataset.html?id=${encodeURIComponent(record.id)}">Back to dataset</a>
       <div class="section-heading">
-        <p class="eyebrow">${formatValue(record.plant_category)}</p>
-        <h1>Gallery</h1>
+        <p class="eyebrow">${escapeHtml(formatValue(record.plant_category))}</p>
+        <h1>Gallery: ${escapeHtml(cardTitle)}</h1>
         <p class="body-copy">
           ${gallery.length} slice${gallery.length === 1 ? "" : "s"} \u00b7 preview only.
-          Full-resolution images, masks, and the config file are available as a zip:
-          ${downloadButton(record, "Download from Ag Data Commons", "button")}
+          Full-resolution images, masks, and the config file are available as a zip from USDA Ag Data Commons.
         </p>
+        <div class="action-row">
+          ${downloadButton(record, "Download dataset (.zip)", "button")}
+          ${repoUrl ? externalLink(repoUrl, "View on USDA Ag Data Commons", "button button--secondary") : ""}
+        </div>
       </div>
       ${galleryBlock("raw", gallery)}
       ${galleryBlock("mask", gallery)}
@@ -677,13 +710,13 @@ async function initHomePage() {
       featured.replaceChildren(...selected.map(createDatasetCard));
     }
     if (total) {
-      total.textContent = records.length;
+      total.textContent = records.length.toLocaleString();
     }
     if (categories) {
-      categories.textContent = uniqueValues(records, "plant_category").length;
+      categories.textContent = uniqueValues(records, "plant_category").length.toLocaleString();
     }
     if (slices) {
-      slices.textContent = totalAnnotatedSlices(records);
+      slices.textContent = totalAnnotatedSlices(records).toLocaleString();
     }
     if (contributorList) {
       contributorList.replaceChildren(
@@ -706,3 +739,4 @@ initCatalogPage();
 initDetailPage();
 initHomePage();
 initGalleryPage();
+})();

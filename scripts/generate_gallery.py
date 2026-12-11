@@ -50,7 +50,8 @@ def find_images_dir(species_dir: Path) -> Path:
 
 
 def update_catalog(record_id: str, gallery: list[dict]) -> bool:
-    records = json.load(open(CATALOG_PATH))
+    with open(CATALOG_PATH, encoding="utf-8") as handle:
+        records = json.load(handle)
     updated = False
     for record in records:
         if record.get("id") == record_id:
@@ -60,7 +61,7 @@ def update_catalog(record_id: str, gallery: list[dict]) -> bool:
             break
     if not updated:
         return False
-    with open(CATALOG_PATH, "w") as handle:
+    with open(CATALOG_PATH, "w", encoding="utf-8") as handle:
         json.dump(records, handle, indent=2, ensure_ascii=True)
         handle.write("\n")
     return True
