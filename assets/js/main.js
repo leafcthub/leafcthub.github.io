@@ -17,6 +17,23 @@ if (year) {
   year.textContent = new Date().getFullYear();
 }
 
+document.querySelectorAll("[data-youtube]").forEach((frame) => {
+  const trigger = frame.querySelector(".video-card__trigger");
+  const videoId = String(frame.dataset.youtube || "").trim();
+  if (!trigger || !/^[A-Za-z0-9_-]{11}$/.test(videoId)) {
+    return;
+  }
+  trigger.addEventListener("click", () => {
+    const iframe = document.createElement("iframe");
+    iframe.src = `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0`;
+    iframe.title = frame.dataset.youtubeTitle || "YouTube video player";
+    iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+    iframe.allowFullscreen = true;
+    iframe.referrerPolicy = "strict-origin-when-cross-origin";
+    frame.replaceChildren(iframe);
+  });
+});
+
 function showToast(message) {
   const existing = document.querySelector(".toast");
   if (existing) {

@@ -1276,6 +1276,12 @@ select:focus-visible {
   transform: translate(-50%, 0);
 }
 
+@media (max-width: 900px) {
+  .video-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .toast {
     transform: translateX(-50%);
@@ -1445,4 +1451,134 @@ select:focus-visible {
   height: 1px;
   padding: 0;
   border: 0;
+}
+
+.video-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.video-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 0 12px 30px rgba(28, 42, 34, 0.06);
+}
+
+.video-card__frame {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: #161d19;
+  overflow: hidden;
+}
+
+.video-card__frame iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.video-card__trigger {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.video-card__trigger img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.25s ease, filter 0.25s ease;
+}
+
+.video-card__trigger:hover img {
+  transform: scale(1.02);
+  filter: brightness(0.92);
+}
+
+.video-card__trigger:focus-visible {
+  outline: 3px solid var(--green);
+  outline-offset: -3px;
+}
+
+.video-card__play {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 64px;
+  height: 44px;
+  border-radius: 10px;
+  background: rgba(40, 69, 50, 0.92);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  transform: translate(-50%, -50%);
+  transition: background-color 0.15s ease, transform 0.15s ease;
+}
+
+.video-card__play::after {
+  content: "";
+  position: absolute;
+  left: 53%;
+  top: 50%;
+  border-style: solid;
+  border-width: 9px 0 9px 16px;
+  border-color: transparent transparent transparent #ffffff;
+  transform: translate(-50%, -50%);
+}
+
+.video-card__trigger:hover .video-card__play {
+  background: var(--green);
+  transform: translate(-50%, -50%) scale(1.06);
+}
+
+.video-card__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  padding: 20px;
+}
+
+.video-card__body h3 {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.video-card__body p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.975rem;
+  line-height: 1.55;
+}
+
+.video-card__body .source-link {
+  margin-top: auto;
+  padding-top: 6px;
+  align-self: flex-start;
+  font-size: 0.925rem;
+  font-weight: 700;
+}
+
+@media (max-width: 900px) {
+  .video-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .video-card__trigger img,
+  .video-card__play {
+    transition: none;
+  }
 }
