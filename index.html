@@ -71,6 +71,30 @@
         </figure>
       </section>
 
+      <section class="section two-column section--walkthrough" aria-labelledby="hub-video-heading">
+        <div>
+          <div class="section-heading">
+            <p class="eyebrow">Video Walkthrough</p>
+            <h2 id="hub-video-heading">How to Use Leaf CT Hub</h2>
+          </div>
+          <p class="body-copy">
+            Watch a quick walkthrough of how to search the catalog, inspect raw and mask slice
+            galleries, and download full-resolution datasets from USDA Ag Data Commons.
+          </p>
+          <p class="body-copy">
+            <a class="source-link" href="https://www.youtube.com/watch?v=Zh4mUfBQLsw" target="_blank" rel="noopener noreferrer">Watch on YouTube</a>
+          </p>
+        </div>
+        <article class="video-card">
+          <div class="video-card__frame" data-youtube="Zh4mUfBQLsw" data-youtube-title="Leaf CT Hub walkthrough">
+            <button class="video-card__trigger" type="button" aria-label="Play video: Leaf CT Hub walkthrough">
+              <img src="https://i.ytimg.com/vi/Zh4mUfBQLsw/hqdefault.jpg" alt="" loading="lazy" decoding="async">
+              <span class="video-card__play" aria-hidden="true"></span>
+            </button>
+          </div>
+        </article>
+      </section>
+
       <section class="catalog-overview" aria-labelledby="overview-heading">
         <h2 id="overview-heading">Catalog overview</h2>
         <p class="body-copy">What the catalog holds today, counted from the dataset records.</p>
@@ -101,64 +125,32 @@
         <div class="dataset-grid dataset-grid--featured" data-featured-datasets></div>
       </section>
 
-      <section class="section" aria-labelledby="videos-heading">
-        <div class="section-heading">
-          <p class="eyebrow">Video Walkthroughs</p>
-          <h2 id="videos-heading">See Leaf CT Hub and the Segmentation App in Action</h2>
-          <p class="body-copy">Short walkthroughs covering how to explore and download datasets, and how to run the companion segmentation app.</p>
-        </div>
-        <div class="video-grid">
-          <article class="video-card">
-            <div class="video-card__frame" data-youtube="Zh4mUfBQLsw" data-youtube-title="Leaf CT Hub walkthrough">
-              <button class="video-card__trigger" type="button" aria-label="Play video: Leaf CT Hub walkthrough">
-                <img src="https://i.ytimg.com/vi/Zh4mUfBQLsw/hqdefault.jpg" alt="" loading="lazy" decoding="async">
-                <span class="video-card__play" aria-hidden="true"></span>
-              </button>
-            </div>
-            <div class="video-card__body">
-              <h3>Leaf CT Hub Walkthrough</h3>
-              <p>Browse the catalog, inspect raw and mask slice galleries, and download datasets from USDA Ag Data Commons.</p>
-              <a class="source-link" href="https://www.youtube.com/watch?v=Zh4mUfBQLsw" target="_blank" rel="noopener noreferrer">Watch on YouTube</a>
-            </div>
-          </article>
-          <article class="video-card">
-            <div class="video-card__frame" data-youtube="huEzQsK42t4" data-youtube-title="Leaf CT Segmentation App walkthrough">
-              <button class="video-card__trigger" type="button" aria-label="Play video: Leaf CT Segmentation App walkthrough">
-                <img src="https://i.ytimg.com/vi/huEzQsK42t4/hqdefault.jpg" alt="" loading="lazy" decoding="async">
-                <span class="video-card__play" aria-hidden="true"></span>
-              </button>
-            </div>
-            <div class="video-card__body">
-              <h3>Leaf CT Segmentation App</h3>
-              <p>Run the hosted segmentation model on your own leaf X-ray micro-CT slices and inspect the predicted tissue masks.</p>
-              <a class="source-link" href="https://www.youtube.com/watch?v=huEzQsK42t4" target="_blank" rel="noopener noreferrer">Watch on YouTube</a>
-            </div>
-          </article>
-        </div>
-      </section>
-
-      <section class="section two-column section--tools">
+      <section class="section two-column section--tools" aria-labelledby="tools-heading">
         <div>
           <div class="section-heading">
             <p class="eyebrow">Segmentation Tools</p>
-            <h2>Companion Tools for Leaf CT Segmentation</h2>
+            <h2 id="tools-heading">Companion Tools for Leaf CT Segmentation</h2>
           </div>
           <p class="body-copy">
-            The catalog pairs with a companion segmentation app, so you can go from browsing a
-            dataset to testing the underlying model on your own images.
-          </p>
-        </div>
-        <div class="info-panel">
-          <h2>Leaf CT Segmentation App</h2>
-          <p>
-            Access the hosted segmentation app, or review the training workflow used to build
-            the segmentation model.
+            The catalog pairs with a hosted Leaf CT Segmentation App, so you can go from browsing a
+            dataset to testing the underlying model on your own images or reviewing the training workflow.
           </p>
           <div class="action-row tool-actions">
             <a class="button" href="https://huggingface.co/spaces/WorasitSangjan/Leaf-CT-Segmentation" target="_blank" rel="noopener noreferrer">Open Segmentation App</a>
             <a class="button button--secondary" href="https://github.com/WorasitSangjan/Training-Leaf-microCT-Segmentation" target="_blank" rel="noopener noreferrer">View training pipeline repo</a>
           </div>
+          <p class="body-copy video-caption-link">
+            <a class="source-link" href="https://www.youtube.com/watch?v=huEzQsK42t4" target="_blank" rel="noopener noreferrer">Watch the app walkthrough on YouTube</a>
+          </p>
         </div>
+        <article class="video-card">
+          <div class="video-card__frame" data-youtube="huEzQsK42t4" data-youtube-title="Leaf CT Segmentation App walkthrough">
+            <button class="video-card__trigger" type="button" aria-label="Play video: Leaf CT Segmentation App walkthrough">
+              <img src="https://i.ytimg.com/vi/huEzQsK42t4/hqdefault.jpg" alt="" loading="lazy" decoding="async">
+              <span class="video-card__play" aria-hidden="true"></span>
+            </button>
+          </div>
+        </article>
       </section>
     </main>
 
